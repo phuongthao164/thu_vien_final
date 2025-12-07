@@ -1,4 +1,4 @@
-// Các struct sử dụng trong file sach.c
+// Struct sử dụng trong file sach.c
 // Struct lưu thông tin sách
 struct Sach{
     char isbn[200];
@@ -18,16 +18,27 @@ struct DS_Sach{
     int tong_so_sach;
 };
 
-// Hàm lưu danh sách các loại sách vào file
+ // Khai báo danh sách các loại sách
+struct DS_Sach ds_sach;
+
+//==========================================================================
+
+// ========== CÁC HÀM BỔ SUNG CHO HÀM CHÍNH ==========
+// 1. Hàm lưu danh sách các loại sách vào file
 void luu_danh_sach_sach(const char *file_sach);
 
-// Hàm đọc danh sách các loại sách từ file
+// 2. Hàm đọc danh sách các loại sách từ file
 void doc_danh_sach_sach(const char *file_sach);
 
-// Hàm bổ sung 
-// Hàm tìm kiếm theo ISBN
+// 3. Hàm tìm kiếm theo ISBN
 int find_index_by_isbn(char *isbn_sach);
 
+// 4. Hàm in thông tin sách
+void in_thong_tin_sach(struct Sach *sach);
+
+//========================================================================
+
+// ========== CÁC HÀM CHÍNH ==========
 // 2. Hàm menu quản lý sách
 void quan_ly_sach();
 

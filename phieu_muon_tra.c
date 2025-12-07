@@ -15,7 +15,6 @@
 #define NGAY_MUON_TOI_DA  7
 #define PHI_PHAT_MOI_NGAY 5000LL
 
-// CÁC STRUCT SỬ DỤNG TRONG FILE
  // Phiếu mượn sách
 struct DS_PhieuMuonTra ds_phieu = {0};
 
@@ -25,7 +24,9 @@ extern struct DS_Sach ds_sach;
 // Độc giả
 extern struct DS_DocGia ds_doc_gia;
 
-// CÁC HÀM BỔ SUNG CHO HÀM CHÍNH
+//============================================================================================
+
+// ========== CÁC HÀM BỔ SUNG CHO HÀM CHÍNH ==========
 // 1. Hàm xóa newline sau khi gọi fgets
 extern void strip_newline(char *str);
 
@@ -184,7 +185,6 @@ void luu_danh_sach_phieu(const char *file_phieu) {
         return;
     }
 
-    // Header
     fprintf(file, "Mã độc giả|Ngày mượn|Ngày trả dự kiến|Ngày trả thực tế|Tổng số sách mượn|Tổng tiền phạt|Mã sách: Số lượng sách: Phạt trả trễ: Phạt mất sách\n");
 
     for (int i = 0; i < ds_phieu.tong_phieu; i++) {
@@ -234,24 +234,20 @@ void luu_danh_sach_phieu(const char *file_phieu) {
         fprintf(file, "\n");
     }
     fclose(file);
-    printf("Đã lưu danh sách phiếu mượn vào file: %s\n", file_phieu);
 }
 
-// 16. Hàm đọc danh sách phiếu mượn từ file
-void doc_danh_sach_phieu(const char *file_phieu) {
+// 16. Hàm đọc danh sách phiếu mượn (chưa trả sách) từ file
+void doc_danh_sach_phieu_muon(const char *file_phieu) {
     FILE *file = fopen(file_phieu, "r");  
     if (file == NULL) {
         printf("Lỗi khi mở file để đọc.\n");
         return;
     }
 
-    // Header
     char header[512];
     fgets(header, sizeof(header), file);
 
     ds_phieu.tong_phieu = 0;
-
-    // Thông tin của từng phiếu mượn
     char line[1024];
     while (fgets(line, sizeof(line), file) && ds_phieu.tong_phieu < MAX_PHIEU) {
         if (line[0] == '\n' || line[0] == '\0' || strlen(line) < 5) {
@@ -275,7 +271,7 @@ void doc_danh_sach_phieu(const char *file_phieu) {
 
         if (result == 11 || strstr(line, "Chưa trả") != NULL) {
             if (ds_phieu.phieu[i].p_ma_doc_gia <= 0) {
-                continue;  // Bỏ qua phiếu không hợp lệ
+                continue;  
             }
             ds_phieu.tong_phieu++;
         }
@@ -315,7 +311,82 @@ void doc_danh_sach_phieu(const char *file_phieu) {
     }
 
     fclose(file);
-    printf("Đã đọc danh sách phiếu mượn từ file: %s (Tổng: %d phiếu)\n", file_phieu, ds_phieu.tong_phieu);
+}
+
+// 16. Hàm đọc danh sách tất cả các phiếu bao gồm cả phiếu mượn chưa trả và phiếu đã trả sách
+void doc_danh_sach_phieu(const char *file_phieu) {
+    FILE *file = fopen(file_phieu, "r");  
+    if (file == NULL) {
+        printf("Lỗi khi mở file để đọc.\n");
+        return;
+    }
+
+    char header[512];
+    fgets(header, sizeof(header), file);
+    ds_phieu.tong_phieu = 0;
+    char line[1024];
+    while (fgets(line, sizeof(line), file) && ds_phieu.tong_phieu < MAX_PHIEU) {
+        if (line[0] == '\n' || line[0] == '\0' || strlen(line) < 5) {
+            continue;
+        }
+        int i = ds_phieu.tong_phieu;
+
+        int result = sscanf(line, "%d|%d/%d/%d|%d/%d/%d|%d/%d/%d|%d|%lld|",
+                             &ds_phieu.phieu[i].p_ma_doc_gia,
+                             &ds_phieu.phieu[i].p_ngay_muon.ngay, &ds_phieu.phieu[i].p_ngay_muon.thang, &ds_phieu.phieu[i].p_ngay_muon.nam,
+                             &ds_phieu.phieu[i].p_ngay_tra_du_kien.ngay, &ds_phieu.phieu[i].p_ngay_tra_du_kien.thang, &ds_phieu.phieu[i].p_ngay_tra_du_kien.nam,
+                             &ds_phieu.phieu[i].p_ngay_tra_thuc_te.ngay, &ds_phieu.phieu[i].p_ngay_tra_thuc_te.thang, &ds_phieu.phieu[i].p_ngay_tra_thuc_te.nam,
+                             &ds_phieu.phieu[i].p_so_luong_sach, &ds_phieu.phieu[i].p_tong_tien_phat);
+
+        // Kiểm tra nếu ngày trả thực tế là "Chưa trả"
+        if (strstr(line, "Chưa trả") != NULL) {
+            ds_phieu.phieu[i].p_ngay_tra_thuc_te.ngay = 0;
+            ds_phieu.phieu[i].p_ngay_tra_thuc_te.thang = 0;
+            ds_phieu.phieu[i].p_ngay_tra_thuc_te.nam = 0;
+        }
+
+        if (result >= 11 || strstr(line, "Chưa trả") != NULL) {
+            if (ds_phieu.phieu[i].p_ma_doc_gia <= 0) {
+                continue;  
+            }
+            ds_phieu.tong_phieu++;
+        }
+
+        // Thông tin các loại sách mượn trong phiếu
+        char sach_muon_str[1024];
+        char *sach_muon_ptr = strchr(line, '|'); 
+        if (sach_muon_ptr != NULL) {
+            sach_muon_ptr++;  
+            strcpy(sach_muon_str, sach_muon_ptr);
+        }
+
+        int j = 0;
+        char *token = strtok(sach_muon_str, "|");
+        while (token != NULL && j < MAX_SACH_MUON) {
+            // ISBN, số lượng sách, tiền phạt trễ, phạt mất
+            long long phat_tre, phat_mat;
+            result = sscanf(token, "%49[^:]:%d:%lld:%lld", 
+                             ds_phieu.phieu[i].sach_muon[j].p_ds_isbn,
+                             &ds_phieu.phieu[i].sach_muon[j].p_ds_sl_sach,
+                             &phat_tre, &phat_mat);
+
+            if (result == 4) {
+                ds_phieu.phieu[i].sach_muon[j].p_phat_tre = phat_tre;
+                ds_phieu.phieu[i].sach_muon[j].p_phat_mat = phat_mat;
+                j++;
+            }
+            token = strtok(NULL, "|");  
+        }
+
+        // Cập nhật số lượng sách mượn từ tất cả các loại sách
+        int so_luong_sach_muon = 0;
+        for (int k = 0; k < j; k++) {
+            so_luong_sach_muon += ds_phieu.phieu[i].sach_muon[k].p_ds_sl_sach;
+        }
+        ds_phieu.phieu[i].p_so_luong_sach = so_luong_sach_muon;
+    }
+
+    fclose(file);
 }
 
 // 17. Hàm tìm kiếm sách
@@ -335,12 +406,10 @@ int tim_kiem_sach_trong_bo_nho(const char *isbn, int *so_quyen, double *gia_sach
 
 // 18. Hàm cập nhật sách trong bộ nhớ
 int cap_nhat_sach_trong_bo_nho(const char *isbn, int so_luong_muon) {
-    // Tìm sách trong bộ nhớ
     for (int i = 0; i < ds_sach.tong_so_sach; i++) {
         if (strcmp(ds_sach.sach[i].isbn, isbn) == 0) {
             if (ds_sach.sach[i].so_quyen >= so_luong_muon) {
                 ds_sach.sach[i].so_quyen -= so_luong_muon; 
-                printf("Số lượng sách với ISBN %s đã được cập nhật: Còn %d quyển trong kho.\n", isbn, ds_sach.sach[i].so_quyen);
                 return 1;  
             } else {
                 printf("Không đủ sách trong kho để mượn.\n");
@@ -353,10 +422,9 @@ int cap_nhat_sach_trong_bo_nho(const char *isbn, int so_luong_muon) {
 
 // 19. Hàm cập nhật số sách khi trả
 void cap_nhat_sach_khi_tra(const char *isbn, int so_luong_tra) {
-    // Tìm sách trong bộ nhớ
     for (int i = 0; i < ds_sach.tong_so_sach; i++) {
         if (strcmp(ds_sach.sach[i].isbn, isbn) == 0) {
-            ds_sach.sach[i].so_quyen += so_luong_tra;  // Cộng lại số sách
+            ds_sach.sach[i].so_quyen += so_luong_tra;  
             printf("  -> Cập nhật sách %s: Hiện có %d quyển trong kho.\n", isbn, ds_sach.sach[i].so_quyen);
             return;
         } 
@@ -377,11 +445,9 @@ int tim_kiem_doc_gia(const char *file_doc_gia, int ma_doc_gia) {
         return 0; 
     }
 
-    // Header
     char buffer[256];
     fgets(buffer, sizeof(buffer), file); 
 
-    // Kiểm tra mã độc giả
     while (fgets(buffer, sizeof(buffer), file)) {
         int id_doc_gia;
         char ho_ten[100];
@@ -399,9 +465,9 @@ int tim_kiem_doc_gia(const char *file_doc_gia, int ma_doc_gia) {
     fclose(file);
 }
 
+//============================================================================================
 
-//========================================================================
-// CÁC HÀM CHÍNH
+// ========== CÁC HÀM CHÍNH ==========
 // 3a. Hàm mượn sách
 void lap_phieu_muon() {
     if (ds_phieu.tong_phieu >= MAX_PHIEU) {
@@ -411,7 +477,6 @@ void lap_phieu_muon() {
     int i = ds_phieu.tong_phieu;
 
     doc_danh_sach_sach("danh_sach_sach.txt");
-
     printf("  Nhập mã độc giả: ");
     scanf("%d", &ds_phieu.phieu[i].p_ma_doc_gia);
 
@@ -487,7 +552,7 @@ void lap_phieu_muon() {
             int found = 0;
             for (int k = 0; k < j; k++) {
                 if (strcmp(ds_phieu.phieu[ds_phieu.tong_phieu].sach_muon[k].p_ds_isbn, ds_phieu.phieu[ds_phieu.tong_phieu].sach_muon[j].p_ds_isbn) == 0) {
-                    ds_phieu.phieu[ds_phieu.tong_phieu].sach_muon[k].p_ds_sl_sach += so_luong_muon;  // Cộng số lượng sách nếu trùng mã
+                    ds_phieu.phieu[ds_phieu.tong_phieu].sach_muon[k].p_ds_sl_sach += so_luong_muon; 
                     ds_phieu.phieu[ds_phieu.tong_phieu].sach_muon[j].p_ds_sl_sach = 0; 
                     found = 1;
                     break;
@@ -523,7 +588,6 @@ void lap_phieu_muon() {
 // 3b. Hàm xem danh sách phiếu
 void danh_sach_phieu() {
     doc_danh_sach_phieu("danh_sach_phieu_muon_tra.txt");
-
     printf("\n===== DANH SÁCH PHIẾU MƯỢN TRẢ=====\n");
 
     if (ds_phieu.tong_phieu == 0) {
@@ -534,6 +598,8 @@ void danh_sach_phieu() {
 
     for (int i = 0; i < ds_phieu.tong_phieu; i++) {
         printf("\nPhiếu %d:\n", i + 1);
+
+        // In mã độc giả
         printf("  Mã độc giả: %d\n", ds_phieu.phieu[i].p_ma_doc_gia);
         
         // In ngày mượn
@@ -581,14 +647,13 @@ void danh_sach_phieu() {
             printf("  Tổng tiền phạt: 0 VND\n");
         }
         printf("════════════════════════════════════════\n");
-    }
-    
+    }   
     remove_buffer(); 
 }
 
 // 3c. Hàm trả sách
 void tra_sach() {
-    doc_danh_sach_phieu("danh_sach_phieu_muon_tra.txt");
+    doc_danh_sach_phieu_muon("danh_sach_phieu_muon_tra.txt");
 
     if (ds_phieu.tong_phieu == 0) {
         printf("-> Chưa có phiếu mượn nào để trả!\n");
@@ -703,7 +768,6 @@ void tra_sach() {
 
                     if(strcmp(ds_phieu.phieu[i].sach_muon[j].p_ds_isbn,ds_sach.sach[k].isbn) == 0){
                         idx = k;
-                        printf("tìm được sách ở vị trí k là %d",idx);
                         break;
                     }
                 }
@@ -719,7 +783,7 @@ void tra_sach() {
                 }
             } else {
 
-                    // Cập nhật lại sách khi không mất
+                // Cập nhật lại sách khi không mất
                 ds_phieu.phieu[i].sach_muon[j].p_phat_mat = 0; 
                 ds_phieu.phieu[i].sach_muon[j].p_phat_tre = tong_phat_tre;               
                 printf("  -> Đã trả toàn bộ %d quyển sách.\n", ds_phieu.phieu[i].sach_muon[j].p_ds_sl_sach);

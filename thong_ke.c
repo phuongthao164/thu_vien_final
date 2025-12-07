@@ -15,17 +15,18 @@
 #define NGAY_MUON_TOI_DA  7
 #define MAX_PHIEU         200
 
-// Các biến sử dụng lại từ file phieu_muon.c
+// Phiếu mượn sách
 extern struct DS_PhieuMuonTra ds_phieu;
 
-// Các biến sử dụng lại từ file sach.c
+// Sách
 extern struct DS_Sach ds_sach;
 
-// Các biến sử dụng lại từ file doc_gia.c
+// Độc giả
 extern struct DS_DocGia ds_doc_gia;
 
+//============================================================================================
 
-// CÁC HÀM BỔ SUNG CHO HÀM CHÍNH
+// ========== CÁC HÀM BỔ SUNG CHO HÀM CHÍNH ==========
 // 1. Hàm đọc danh sách các loại sách
 extern void doc_danh_sach_sach(const char *file_sach);
 
@@ -33,7 +34,7 @@ extern void doc_danh_sach_sach(const char *file_sach);
 extern void doc_danh_sach_doc_gia(const char *file_doc_gia);
 
 // 3. Hàm đọc danh sách phiếu mượn từ file
-extern void doc_danh_sach_phieu(const char *file_phieu);
+extern void doc_danh_sach_phieu_muon(const char *file_phieu);
 
 // 4. Hàm chuyển Date sang "dd/mm/yyyy"
 extern void date_to_str(struct Date d, char *buf);
@@ -47,9 +48,9 @@ extern void remove_buffer();
 // 7. Hàm bổ sung chức năng chọn option menu quản lý
 extern int read_int_safe(const char *prompt, int *out);
 
+//============================================================================================
 
-//===========================================================
-// CÁC HÀM CHÍNH
+// ========== CÁC HÀM CHÍNH ==========
 // 5a. Thống kê số lượng sách trong thư viện
 void thong_ke_tong_sach() {
     printf("\n=== THỐNG KÊ TỔNG SỐ SÁCH TRONG THƯ VIỆN ===\n");
@@ -106,7 +107,7 @@ void thong_ke_the_loai() {
 
     printf("Hiện tại trong thư viện có %d loại sách. Bao gồm:\n", tk_loai.so_loai);
     for (int i = 0; i < tk_loai.so_loai; i++) {
-        printf("%d. Thể loại %-20s: %d quyển\n", i + 1, tk_loai.ds_loai[i].ten_loai, tk_loai.ds_loai[i].dem_sach);
+        printf("%d. %-20s: %d quyển\n", i + 1, tk_loai.ds_loai[i].ten_loai, tk_loai.ds_loai[i].dem_sach);
     }
     remove_buffer();
 }
@@ -118,9 +119,7 @@ void thong_ke_tong_doc_gia() {
 
     int count_doc_gia = 0;
     for (int i = 0; i < ds_doc_gia.tong_so_doc_gia; i++) {
-        if (ds_doc_gia.doc_gia[i].ho_ten[0] != '\0') {  // Bỏ qua độc giả đã bị xóa
             count_doc_gia++;  
-        }
     }
     printf("\nTổng số lượng độc giả hiện có trong thư viện: %d độc giả\n", count_doc_gia);
     for (int i = 0; i < ds_doc_gia.tong_so_doc_gia; i++) {
@@ -154,9 +153,9 @@ void thong_ke_doc_gia_theo_gioi_tinh() {
     }
 
     printf("\n=== THỐNG KÊ ĐỘC GIẢ THEO GIỚI TÍNH ===\n");
-    printf("Nam : %d\n", nam);
-    printf("Nữ  : %d\n", nu);
-    printf("Khác: %d\n", khac);
+    printf("Nam : %d độc giả\n ", nam);
+    printf("Nữ  : %d độc giả\n", nu);
+    printf("Khác: %d độc giả\n", khac);
     remove_buffer();
 }
 
@@ -173,9 +172,7 @@ void thong_ke_sach_dang_muon() {
     };
 
     struct ThongKeSachMuon tk_sach_muon = {0};
-
-    doc_danh_sach_phieu("danh_sach_phieu_muon_tra.txt");
-
+    doc_danh_sach_phieu_muon("danh_sach_phieu_muon_tra.txt");
     for (int i = 0; i < ds_phieu.tong_phieu; i++) {
         if (ds_phieu.phieu[i].p_ngay_tra_thuc_te.ngay == 0 && 
             ds_phieu.phieu[i].p_ngay_tra_thuc_te.thang == 0 && 
@@ -243,24 +240,59 @@ void thong_ke_sach_dang_muon() {
 // 5f. Thống kê danh sách độc giả bị trễ hạn
 void thong_ke_doc_gia_tre_han() {
     printf("\n===== THỐNG KÊ ĐỘC GIẢ TRỄ HẠN =====\n");
-    int found = 0;
+    
+    doc_danh_sach_phieu_muon("danh_sach_phieu_muon_tra.txt");
+    doc_danh_sach_doc_gia("danh_sach_doc_gia.txt");
+    
+    if (ds_phieu.tong_phieu == 0) {
+        printf("  -> Không có phiếu mượn nào trong hệ thống.\n");
+        remove_buffer();
+        return;
+    }
+    
+    int found = 0;   
     for (int i = 0; i < ds_phieu.tong_phieu; i++) {
-        char ngay_tra_thuc_te_str[11];
-        char ngay_tra_du_kien_str[11];
-
-        // Chuyển ngày trả thực tế và ngày trả dự kiến thành chuỗi
-        date_to_str(ds_phieu.phieu[i].p_ngay_tra_thuc_te, ngay_tra_thuc_te_str);
-        date_to_str(ds_phieu.phieu[i].p_ngay_tra_du_kien, ngay_tra_du_kien_str);
-
-        // Chuyển ngày thành số ngày
-        long ngay_tra_thuc_te_days = convert_to_days(ngay_tra_thuc_te_str);
-        long ngay_tra_du_kien_days = convert_to_days(ngay_tra_du_kien_str);
-
-        if (ngay_tra_thuc_te_days > ngay_tra_du_kien_days) {
-            printf("Độc giả có mã %d đã trễ hạn với %d quyển sách mượn.\n", ds_phieu.phieu[i].p_ma_doc_gia, ds_phieu.phieu[i].p_so_luong_sach);
-            found = 1;
+        if (ds_phieu.phieu[i].p_ngay_tra_thuc_te.ngay == 0 && 
+            ds_phieu.phieu[i].p_ngay_tra_thuc_te.thang == 0 && 
+            ds_phieu.phieu[i].p_ngay_tra_thuc_te.nam == 0) {
+            
+            char ngay_tra_du_kien_str[11];
+            date_to_str(ds_phieu.phieu[i].p_ngay_tra_du_kien, ngay_tra_du_kien_str);
+            long ngay_tra_du_kien_days = convert_to_days(ngay_tra_du_kien_str);
+            
+            time_t now = time(NULL);
+            struct tm *timeinfo = localtime(&now);
+            char ngay_hom_nay_str[11];
+            sprintf(ngay_hom_nay_str, "%02d/%02d/%04d", 
+                    timeinfo->tm_mday, 
+                    timeinfo->tm_mon + 1, 
+                    timeinfo->tm_year + 1900);
+            long ngay_hom_nay_days = convert_to_days(ngay_hom_nay_str);
+            
+            if (ngay_hom_nay_days > ngay_tra_du_kien_days) {
+                char ten_doc_gia[100] = "Không xác định";
+                for (int j = 0; j < ds_doc_gia.tong_so_doc_gia; j++) {
+                    if (ds_doc_gia.doc_gia[j].id_doc_gia == ds_phieu.phieu[i].p_ma_doc_gia) {
+                        strcpy(ten_doc_gia, ds_doc_gia.doc_gia[j].ho_ten);
+                        break;
+                    }
+                }
+                
+                long so_ngay_tre = ngay_hom_nay_days - ngay_tra_du_kien_days;
+                printf("  - Độc giả ID %d (%s): Trễ %ld ngày | %d quyển sách\n", 
+                       ds_phieu.phieu[i].p_ma_doc_gia, 
+                       ten_doc_gia,
+                       so_ngay_tre,
+                       ds_phieu.phieu[i].p_so_luong_sach);
+                found = 1;
+            }
         }
     }
+    
+    if (!found) {
+        printf("  -> Hiện không có độc giả nào bị trễ hạn.\n");
+    }
+    remove_buffer();
 }
 
 // 5. Hàm quản lý menu thống kê

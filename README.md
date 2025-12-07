@@ -1,6 +1,6 @@
 # Quản Lý Thư Viện
 
-Đây là một hệ thống quản lý thư viện được viết bằng ngôn ngữ lập trình C. Hệ thống giúp quản lý các chức năng liên quan đến độc giả, sách, phiếu mượn, phiếu trả và thống kê.
+Đây là một hệ thống quản lý thư viện được viết bằng ngôn ngữ lập trình C. Hệ thống giúp quản lý các chức năng liên quan đến độc giả, sách, phiếu mượn trả sách và thống kê.
 
 ## Cấu Trúc Dự Án
 
@@ -31,7 +31,7 @@
 5. **Tìm Kiếm Sách**: Tìm kiếm sách theo ISBN hoặc tên sách.
 
 ### Quản Lý Phiếu Mượn Trả
-1. **Lập Phiếu Mượn**: Lập phiếu mượn sách cho độc giả.
+1. **Lập Phiếu Mượn Sách**: Lập phiếu mượn sách cho độc giả.
 2. **Xem Danh Sách Phiếu**: Hiển thị danh sách các phiếu mượn trả sách hiện tại.
 3. **Trả sách**: Ghi thông tin khi độc giả trả lại sách.
 

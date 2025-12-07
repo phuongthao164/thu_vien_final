@@ -12,17 +12,19 @@
  // Khai báo danh sách các loại sách
 struct DS_Sach ds_sach = {0};
 
-// CÁC HÀM BỔ SUNG CHO HÀM CHÍNH
-// 6. Hàm xóa newline sau khi gọi fgets
+//============================================================================================
+
+// ========== CÁC HÀM BỔ SUNG CHO HÀM CHÍNH ==========
+// 1. Hàm xóa newline sau khi gọi fgets
 extern void strip_newline(char *s);
 
-// 4. Hàm xóa bộ nhớ đệm
+// 2. Hàm xóa bộ nhớ đệm
 extern void remove_buffer();
 
-// 5. Hàm bổ sung chức năng chọn option menu quản lý
+// 3. Hàm bổ sung chức năng chọn option menu quản lý
 extern int read_int_safe(const char *prompt, int *out);
 
-// 1. Hàm lưu danh sách các loại sách vào file
+// 4. Hàm lưu danh sách các loại sách vào file
 void luu_danh_sach_sach(const char *file_sach) {
     FILE *file = fopen(file_sach, "w");
     if (file == NULL) {
@@ -30,12 +32,10 @@ void luu_danh_sach_sach(const char *file_sach) {
         return;
     }
 
-    // Header
     fprintf(file, "Mã sách|Tên sách|Tác giả|NXB|Năm xuất bản|Thể loại|Giá sách|Số quyển sách|Số quyển sách gốc\n");
 
     for (int i = 0; i < ds_sach.tong_so_sach; i++) {
         struct Sach *sach = &ds_sach.sach[i];
-
         fprintf(file,
             "%s|%s|%s|%s|%d|%s|%.0f|%d|%d\n",
             sach->isbn,
@@ -51,34 +51,25 @@ void luu_danh_sach_sach(const char *file_sach) {
     }
 
     fclose(file);
-    printf("Đã lưu danh sách độc giả vào file: %s\n", file_sach);
 }
 
-// 2. Hàm đọc danh sách các loại sách từ file
+// 5. Hàm đọc danh sách các loại sách từ file
 void doc_danh_sach_sach(const char *file_sach) {
     FILE *file = fopen(file_sach, "r");
     if (file == NULL) {
         printf("Lỗi khi mở file để đọc.\n");
         return;
     }
-
     ds_sach.tong_so_sach = 0;
- 
-    // Header
+
     char buffer[512];
     fgets(buffer, sizeof(buffer), file);
 
-    // Đọc từng dòng dữ liệu
     while (fgets(buffer, sizeof(buffer), file)) {
-
-        // Xóa newline
         strip_newline(buffer);
-
-        // Bỏ qua dòng rỗng
         if (strlen(buffer) == 0) continue;
 
         struct Sach *sach = &ds_sach.sach[ds_sach.tong_so_sach];
-
         char *token = strtok(buffer, "|");
         if (!token) continue;
         strcpy(sach->isbn, token);
@@ -113,7 +104,7 @@ void doc_danh_sach_sach(const char *file_sach) {
     fclose(file);
 }
 
-// 3. Hàm tìm kiếm theo ISBN
+// 6. Hàm tìm kiếm theo ISBN
 int find_index_by_isbn(char *isbn_sach) {
     for (int i = 0; i < ds_sach.tong_so_sach; i++) {
         if (strcmp(ds_sach.sach[i].isbn, isbn_sach) == 0) return i;
@@ -133,15 +124,15 @@ void in_thong_tin_sach(struct Sach *sach) {
         printf("  Số quyển sách: %d quyển\n", sach->so_quyen);
 }
 
+//============================================================================================
 
-// CÁC HÀM CHÍNH
+// ========== CÁC HÀM CHÍNH ==========
 // 2b. Hàm thêm sách
 void them_sach() {
     if (ds_sach.tong_so_sach >= MAX_SACH) {
         printf("  Đã đạt số lượng sách tối đa (%d).\n", MAX_SACH);
         return;
     }
-
     printf("\n  -- Vui lòng nhập thông tin sách mới: \n");
 
     struct Sach *sach = &ds_sach.sach[ds_sach.tong_so_sach];
@@ -197,9 +188,7 @@ void them_sach() {
     
 // 2a.Hàm hiển thị danh sách các loại sách
 void danh_sach_sach() {
-
     doc_danh_sach_sach("danh_sach_sach.txt");
-
     if (ds_sach.tong_so_sach == 0) {
         printf("  >> Không có sách trong thư viện.\n");
         return;
@@ -219,8 +208,8 @@ void danh_sach_sach() {
         printf("  Thể loại: %s\n",            sach->the_loai);
         printf("  Giá sách: %.0f đồng\n",     sach->gia_sach);
         printf("  Số quyển sách: %d quyển\n", sach->so_quyen);
-    remove_buffer();
     }
+    remove_buffer();
 }
 
 // 2c. Hàm chỉnh sửa thông tin sách
@@ -233,8 +222,6 @@ void chinh_sua_sach(char *isbn_sach) {
 
         if (strcmp(ds_sach.sach[i].isbn, isbn_sach) == 0) {  
             found = 1;        
-
-            // Cập nhật thông tin sách
             printf("  == Chỉnh sửa thông tin sách có mã: %s \n",isbn_sach);
             printf ("  Thông tin hiện tại là:\n");
             printf("  Tên sách: %s\n",            sach->ten_sach);
@@ -245,7 +232,6 @@ void chinh_sua_sach(char *isbn_sach) {
             printf("  Giá sách: %.0f đồng\n",     sach->gia_sach);
             printf("  Số quyển sách: %d quyển\n", sach->so_quyen);    
 
-            // Chỉnh sửa thông tin
             printf("  Nhập thông tin muốn chỉnh sửa:\n");
             char buffer[MAX_LEN];
 
@@ -295,13 +281,12 @@ void chinh_sua_sach(char *isbn_sach) {
             printf("\nNhập số quyển sách mới (Nhấn ENTER để giữ nguyên): ");
             fgets(buffer, sizeof(buffer), stdin);
             strip_newline(buffer);
-            if (strlen(buffer) > 0)
+            if (strlen(buffer) > 0) {
                 sach->so_quyen = atoi(buffer);
-
-            printf("-> Thông tin sách đã được cập nhật!\n");
-            
+                sach->tong_so_quyen_goc = sach->so_quyen;
+            }
+            printf("-> Thông tin sách đã được cập nhật!\n");           
             luu_danh_sach_sach("danh_sach_sach.txt");
-
             return;
             }
         }
@@ -360,12 +345,8 @@ void tim_kiem_theo_isbn(char *isbn_sach) {
     int found = 0;
 
     for (int i = 0; i < ds_sach.tong_so_sach; i++) {
-
         struct Sach *sach = &ds_sach.sach[i];
-
-        // So khớp ISBN
         if (strcmp(isbn_sach, sach->isbn) == 0) {
-
             printf("\n=== TÌM THẤY SÁCH ===\n");
             in_thong_tin_sach(sach);
             found = 1;
