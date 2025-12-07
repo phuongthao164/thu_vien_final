@@ -1,0 +1,4 @@
+Mã sách|Tên sách|Tác giả|NXB|Năm xuất bản|Thể loại|Giá sách|Số quyển sách|Số quyển sách gốc
+MS1|Toán|Nguyễn Văn A|NXB trẻ|1999|Sách giáo khoa|150000|10|10
+MS2|Anh Văn|Nguyễn Văn A|NXB trẻ|1999|Sách giáo khoa|100000|15|15
+MS3|Anh Văn 123|Nguyễn Văn A|NXB trẻ|1999|Tham khảo|200000|12|12

@@ -1,0 +1,3 @@
+ID|Họ tên|CMND|Ngày sinh|Giới tính|Email|Địa chỉ|Ngày lập thẻ|Ngày hết hạn thẻ
+1|Thảo|123456789456|11/4/1997|Khác|thao123@gmail.com|122 Bình Tân|07/12/2025|07/12/2029
+3|Oanh|444456789456|11/4/1997|Khác|oanh123@gmail.com|122 Bình Tân|07/12/2025|07/12/2029
